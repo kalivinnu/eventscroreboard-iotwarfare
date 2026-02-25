@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+  <title>IoT Warfare Live Scoreboard</title>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src=https://console.firebase.google.com/u/0/project/iotwarfare/database/iotwarfare-default-rtdb/data/~2F></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(135deg, #0f0f0f, #1a1a2e);
+      color: #00f5ff;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 40px;
+      text-shadow: 0 0 20px #00f5ff;
+      margin-top: 20px;
+    }
+
+    .container {
+      margin: 20px auto;
+      width: 90%;
+      max-width: 1000px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      padding: 15px;
+      border: 1px solid #00f5ff;
+      text-align: center;
+    }
+
+    th {
+      background: #111;
+    }
+
+    button {
+      padding: 6px 12px;
+      margin: 4px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+      border-radius: 5px;
+    }
+
+    .add {
+      background: #00ff88;
+      color: black;
+    }
+
+    .sub {
+      background: #ff0055;
+      color: white;
+    }
+
+    input {
+      padding: 6px;
+      margin: 5px;
+      border-radius: 5px;
+      border: none;
+      text-align: center;
+    }
+
+    .leaderboard {
+      margin-top: 40px;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<h1>⚡ IoT WARFARE LIVE SCOREBOARD ⚡</h1>
+
+<div class="container">
+
+  <div>
+    <h3>Enter Team Names</h3>
+    <div id="teamInputs"></div>
+    <button onclick="saveTeams()">Save Teams</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Team</th>
+        <th>Score</th>
+        <th>Actions</th>
+        <th>Rank</th>
+      </tr>
+    </thead>
+    <tbody id="scoreBody"></tbody>
+  </table>
+
+  <div class="leaderboard">
+    <h2>🔥 Leaderboard</h2>
+    <ol id="leaderboardList"></ol>
+  </div>
+
+</div>
+
+<script>
+  // 🔥 PASTE YOUR FIREBASE CONFIG HERE
+  // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCRAScj85sZPOyZ-2MIFHEFbFNkFIqEZO0",
+  authDomain: "iotwarfare.firebaseapp.com",
+  projectId: "iotwarfare",
+  storageBucket: "iotwarfare.firebasestorage.app",
+  messagingSenderId: "133087796693",
+  appId: "1:133087796693:web:eba2f1cc0bfea18237f15c",
+  measurementId: "G-9J7N2EQ75Z"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  const teamInputsDiv = document.getElementById("teamInputs");
+  const scoreBody = document.getElementById("scoreBody");
+  const leaderboardList = document.getElementById("leaderboardList");
+
+  // Create 8 input fields
+  for (let i = 0; i < 8; i++) {
+    teamInputsDiv.innerHTML += `<input type="text" id="team${i}" placeholder="Team ${i+1}">`;
+  }
+
+  function saveTeams() {
+    let teams = [];
+    for (let i = 0; i < 8; i++) {
+      let name = document.getElementById(`team${i}`).value || `Team ${i+1}`;
+      teams.push({ name: name, score: 0 });
+    }
+    db.ref("scoreboard").set(teams);
+  }
+
+  function changeScore(index, value) {
+    db.ref("scoreboard/" + index).once("value").then(snapshot => {
+      let data = snapshot.val();
+      db.ref("scoreboard/" + index).update({
+        score: data.score + value
+      });
+    });
+  }
+
+  db.ref("scoreboard").on("value", snapshot => {
+    const data = snapshot.val();
+    if (!data) return;
+
+    let ranked = [...data].sort((a,b)=> b.score - a.score);
+
+    scoreBody.innerHTML = "";
+    leaderboardList.innerHTML = "";
+
+    data.forEach((team, index) => {
+      let rank = ranked.findIndex(t => t.name === team.name && t.score === team.score) + 1;
+
+      scoreBody.innerHTML += `
+        <tr>
+          <td>${team.name}</td>
+          <td>${team.score}</td>
+          <td>
+            <button class="add" onclick="changeScore(${index},5)">+5</button>
+            <button class="sub" onclick="changeScore(${index},-5)">-5</button>
+            <button class="add" onclick="changeScore(${index},1)">+1</button>
+            <button class="sub" onclick="changeScore(${index},-1)">-1</button>
+          </td>
+          <td>${rank}</td>
+        </tr>
+      `;
+    });
+
+    ranked.forEach(team => {
+      leaderboardList.innerHTML += `<li>${team.name} - ${team.score}</li>`;
+    });
+
+  });
+
+</script>
+
+</body>
+</html>
